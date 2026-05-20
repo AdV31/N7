@@ -1,0 +1,6 @@
+score=function(obs,prev){
+biais=(mean(prev-obs))
+rmse=sqrt(mean((prev-obs)**2))
+print("BIAIS   RMSE")
+return(round(c(biais,rmse),3))
+}

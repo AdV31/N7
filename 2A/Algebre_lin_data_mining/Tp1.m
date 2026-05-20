@@ -1,50 +1,49 @@
 A = [100; 200; 300; 400];
-G = 
+G = [1 1 1; 2 2 4; 3 4 5; 1 0 1];
+b = [-151.66; 96.534; -253.27; -1202.7];
+Chi = 2;
 
+Pa = A*inv(A'*A)*A';
+Q = G'*G - G'*Pa*G;
+I_barre = inv(G'*(eye(size(G,1))-Pa)*G)*(G'*(eye(size(G,1))-Pa)*b);
 
+sol = parcours(Q,I_barre,Chi);
 
+function minimum = parcours(Q, I_barre, chi)
 
-
-
-
-
-
-
-
-
-function minimum = parcours_C(Q,I_barre,Chi)
-
-    R = chol(Q);
+    R=chol(Q);
     n = length(I_barre);
-    minimum = Chi;
-    Seuil = Chi;
-    I = [];
+    I = zeros(n,1);
+    rou = round(I_barre);
+    chi = (rou - I_barre)'*Q*(rou - I_barre);
 
-    gn = ceil(-sqrt(Chi)/R(n,n) + I_barre(n));
-    dn = floor(sqrt(Chi)/R(n,n) + I_barre(n));
+    minimum=chi;
 
-    minimum = boucle(R,I_barre,Chi,gn,dn,Seuil,1,I);
+    [minimum, I_min] = recursion(n, n, I, I_barre, R, minimum, chi, I)
 end
 
-function minimum = boucle(R,I_barre,Chi,gn,dn,Seuil,j,I)
-    n = length(I_barre);
-    for in = dn:gn
-        if Seuil < 0
-            minimum = Chi;
+
+function [minimum, I_min] = recursion(j, n, I, I_barre, R, minimum, seuil, I_min)
+    penalite = 0;
+    for k = j+1:n
+        penalite = penalite + R(j,k)*(I(k)-I_barre(k));
+    end
+    terme_racine = sqrt(max(0, seuil));
+    gj = ceil(-terme_racine / R(j,j) + I_barre(j) - penalite / R(j,j));
+    dj = floor(terme_racine / R(j,j) + I_barre(j) - penalite / R(j,j));
+    
+    for ij = gj:dj
+        I(j) = ij;
+        val_j = (R(j,j)*(I(j)-I_barre(j)) + penalite)^2;
+        
+        if j == 1
+            phi = norm(R*(I-I_barre))^2;
+            if phi < minimum
+                minimum = phi;
+                I_min = I;
+            end
         else
-            gn = ceil(-sqrt(Chi - (R(n-j,n-j)*I_barre(n-j)*in)^2)/R(n-j,n-j) + I_barre(n-j) + R(n-j,n-j+1)*(in - I_barre(n-j+1))/R(n-j,n-j));
-            dn = floor(sqrt(Chi - (R(n-j,n-j)*I_barre(n-j)*in)^2)/R(n-j,n-j) + I_barre(n-j) + R(n-j,n-j+1)*(in - I_barre(n-j+1))/R(n-j,n-j));
-            oui = 0;
-            I = [I; in];
-            for k = j:n
-                oui = oui + R(n-j,k)*(I(k) - I_barre(k));
-            end
-            Seuil = Seuil - oui^2;
-            if j == n-1
-                minimum = min(minimum, Chi - (R(n-j,n-j)*I_barre(n-j)*in)^2);
-            else
-                minimum = boucle(R,I_barre,Chi,gn,dn,Seuil,j+1,I);
-            end
+            [minimum, I_min] = recursion(j-1, n, I, I_barre, R, minimum, seuil-val_j, I_min);
         end
     end
 end

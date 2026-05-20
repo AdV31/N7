@@ -1,0 +1,7 @@
+TP2 :
+
+On observe que lorsque l'on augmente sigma on a du bruit qui apparait dans le fond et lorsque l'on décroit sigma on observe que certaine classe disparait. On trouve les meilleurs solution pour sigma = 0.4325 pour la partie Sagittale et sigma = 0.35 pour la partie transversale
+
+TP3:
+
+On observe que A_alpha_v est une matrice pleine comme P alors que Q est creuse ainsi lorque nous allons calculer le vecteur il ne sera plus creux et comme il est de taille très important il est nécessaire de le garder creux au maximum.
