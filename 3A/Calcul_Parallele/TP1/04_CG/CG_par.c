@@ -3,7 +3,7 @@
 #include <mpi.h>
 #include <math.h>
 
-#include "util.h" 
+#include "util.h"
 
 void cg_par(double *A_local, double *rhs_local, int N, int b, float tol){
 
@@ -34,12 +34,10 @@ void cg_par(double *A_local, double *rhs_local, int N, int b, float tol){
 
   // compute the global norm of the rhs_local (dot product, then sqrt);
   // all the nodes must have this value
-  if (my_rank == 0){
-    nr_global = dot(rhs_local, rhs_local, b);
-    nr_global = sqrt(nr_global);
-  }
-  MPI_Bcast(&nr_global, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
-  if(my_rank == 0) printf("nr = %lg\n", nr_global);
+  nr_local = dot(rhs_local, rhs_local, b);
+  MPI_Allreduce(&nr_local, &nr_global, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+  nr_global = sqrt(nr_global);
+  printf("nr = %lg\n", nr_global);
 
   // threshold of the CG
   epsilon = tol*nr_global;
@@ -64,13 +62,9 @@ void cg_par(double *A_local, double *rhs_local, int N, int b, float tol){
 
     // compute the global dot product np2_global = (Ap_global, p_global)
     // all the node must have this value
-    double Ap_global[N];
-    MPI_Gather(Ap, b, MPI_DOUBLE, Ap_global, b, MPI_DOUBLE, 0, MPI_COMM_WORLD);
-    if (my_rank == 0){
-      np2_global = dot(p_global,Ap_global,N);
-    }
-    MPI_Bcast(&np2_global, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
-    if(my_rank == 0) printf("np2 = %lg\n", np2_global);
+    np2_local = dot(p_local, Ap, b);
+    MPI_Allreduce(&np2_local, &np2_global, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+    printf("np2 = %lg\n", np2_global);
 
     // alpha
     alpha = (nr_global*nr_global) / np2_global;
@@ -82,14 +76,10 @@ void cg_par(double *A_local, double *rhs_local, int N, int b, float tol){
 
     // compute the global norm of the residual (dot product, then sqrt);
     // all the nodes must have this value
-    double  r_global[N];
-    MPI_Gather(r, b, MPI_DOUBLE, r_global, b, MPI_DOUBLE, 0, MPI_COMM_WORLD);
-    if (my_rank == 0){
-      nr_global = dot(r_global, r_global, N);
-      nr_global = sqrt(nr_global);
-    }
-    MPI_Bcast(&nr_global, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
-    if(my_rank == 0) printf("nr = %lg\n", nr_global);
+    nr_local = dot(r, r, b);
+    MPI_Allreduce(&nr_local, &nr_global, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+    nr_global = sqrt(nr_global);
+    printf("nr = %lg\n", nr_global);
 
     // beta
     beta = (nr_global*nr_global)/(alpha*np2_global);
