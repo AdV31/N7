@@ -4,7 +4,7 @@ G = graph(A);
 G_plot = plot(G);
 deg = sum(A,2);
 
-[deg_sort, I] = sort(deg);
+[deg_sort, I] = sort(deg,"descend");
 
 highlight(G_plot,I(1:3), "NodeColor", "black");
 
